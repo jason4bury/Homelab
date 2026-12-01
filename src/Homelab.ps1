@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.06'
+$script:AppVersion  = '1.07'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -248,7 +248,7 @@ function Show-About {
     $w.FindName('AboutName').Text         = $script:AppName
     $w.FindName('AboutVersion').Text      = "Version $script:AppVersion"
     $w.FindName('AboutDescription').Text  = $script:Description
-    $w.FindName('AboutNew').Text          = "New in 1.05: Start all, Stop all and Restart unhealthy ask in Homelab's own light or dark box instead of Windows' grey one, with Start them, Stop them or Restart them and Cancel."
+    $w.FindName('AboutNew').Text          = "New in 1.07: Help explains picking your compose file the first time. New in 1.06: no built-in compose file; the first time, Homelab asks you to pick yours."
     $w.FindName('AboutData').Text         = "Settings and data: $script:DataDir"
     $w.FindName('AboutRepoText').Text     = $script:RepoUrl
     $w.FindName('AboutRepo').NavigateUri  = [Uri]$script:RepoUrl
@@ -2288,6 +2288,7 @@ function Update-RunningList {
 $script:HelpText = @(
     @('h', 'What Homelab does'),
     @('p', 'Homelab reads your docker compose file and shows every container as a tile, grouped by its home.group label, with its state (running, stopped, not created...) read from Docker every 15 seconds (change it in Settings > General). One click opens its web page. It works on this PC, and on other machines (a NAS) over SSH.'),
+    @('p', 'The first time, a welcome banner asks for your docker-compose.yml: click Pick your compose file... at the bottom of the window, or use Settings > This PC. It''s remembered after that, and clicking the file name at the bottom picks another.'),
     @('h', 'The header'),
     @('t', @(@('Machine button', 'Next to the title: picks the machine (see Machines). It shows once Settings has a machine besides This PC.'),
             @('Refresh', 'Read the compose file and the containers again (F5).'),

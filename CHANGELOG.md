@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.07] - 2026-12-01
+### Changed
+- **Help** says how to pick your compose file the first time (Pick your compose file... at the bottom, or Settings > This PC).
+- **About** says what's new in 1.07 and 1.06 (it still described 1.05).
+
 ## [1.06] - 2026-11-21
 
 ### Changed
