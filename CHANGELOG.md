@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.08] - 2026-12-13
+
+### Changed
+- Choosing a folder now opens Windows' own Explorer-style folder window (Quick access, search, New folder and a Select Folder button) instead of the old "Browse For Folder" tree. It still opens on the folder already set, or the nearest one above it that still exists.
+
 ## [1.07] - 2026-12-01
 ### Changed
 - **Help** says how to pick your compose file the first time (Pick your compose file... at the bottom, or Settings > This PC).
