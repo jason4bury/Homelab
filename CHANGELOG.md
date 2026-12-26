@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11] - 2026-12-26
+
+### Changed
+- Easier-to-see scrollbars in the light look: the scrollbar handle is now a darker shade, so it stands out from the window behind it. The dark look is unchanged.
+
 ## [1.10] - 2026-12-26
 
 ### Changed

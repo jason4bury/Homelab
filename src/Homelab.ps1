@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.10'
+$script:AppVersion  = '1.11'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -1205,7 +1205,7 @@ $script:Palettes = @{
         WinBg = '#F3F4F6'; Panel = '#FFFFFF'; Line = '#DADDE3'; Text = '#1F2328'; Muted = '#555B66'; Faint = '#5F6673'
         Hint = '#5F6673'; Where = '#5F6673'; Tile = '#FFFFFF'; TileDim = '#F6F7F9'; Accent = '#1A56DB'; AccentText = '#FFFFFF'
         Footer = '#E9EBEF'; BannerBg = '#FFF4D6'; BannerLine = '#E8C66A'; BannerText = '#1F2328'; TabBg = '#E9EBEF'; TabSel = '#FFFFFF'
-        BtnBg = '#F3F4F6'; Input = '#FFFFFF'; Thumb = '#C4C9D2'; Link = '#1A56DB'; MenuHover = '#E8EEFB'; IconPlate = '#00000000'
+        BtnBg = '#F3F4F6'; Input = '#FFFFFF'; Thumb = '#7F858F'; Link = '#1A56DB'; MenuHover = '#E8EEFB'; IconPlate = '#00000000'
         BtnOffBg = '#ECEEF1'; Badge = '#1A56DB'; BadgeText = '#FFFFFF'
         St_ok = '#15803D'; St_warn = '#B45309'; St_bad = '#DC2626'; St_off = '#596070'; St_none = '#5F6673'
     }
