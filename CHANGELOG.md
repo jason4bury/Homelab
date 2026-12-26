@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.09] - 2026-12-26
+
+### Fixed
+- If the saved Private password can't be read, Homelab now writes a line about it in its log instead of saying nothing. It still says the password is wrong, as before.
+
 ## [1.08] - 2026-12-13
 
 ### Changed

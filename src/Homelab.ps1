@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.08'
+$script:AppVersion  = '1.09'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -334,13 +334,13 @@ function Save-AppSetting {
 function Get-ParentFolder([string]$Path) {
     <# The folder a file is in, or '' for a blank or unusable path (Split-Path throws on those). #>
     if (-not $Path -or -not $Path.Trim()) { return '' }
-    try { $d = [IO.Path]::GetDirectoryName($Path.Trim()); if ($d) { return $d } else { return '' } } catch { return '' }
+    try { $d = [IO.Path]::GetDirectoryName($Path.Trim()); if ($d) { return $d } else { return '' } } catch { return '' }   # unusable path: no folder
 }
 
 function Test-FilePath([string]$Path, [switch]$Folder) {
     <# Test-Path that says $false for a blank or malformed path instead of throwing. #>
     if (-not $Path -or -not $Path.Trim()) { return $false }
-    try { return (Test-Path -LiteralPath $Path -PathType $(if ($Folder) { 'Container' } else { 'Leaf' })) } catch { return $false }
+    try { return (Test-Path -LiteralPath $Path -PathType $(if ($Folder) { 'Container' } else { 'Leaf' })) } catch { return $false }   # malformed path: it is not there
 }
 
 function New-XamlWindow {
@@ -1212,7 +1212,7 @@ function Test-SystemDark {
     try {
         $v = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop
         return ([int]$v.AppsUseLightTheme -eq 0)
-    } catch { return $false }
+    } catch { return $false }   # no Windows look setting saved: use the light look
 }
 
 function Set-DarkTitleBar([bool]$Dark, $Win) {
@@ -2127,7 +2127,7 @@ function Test-PrivatePassword([Security.SecureString]$Password) {
     try {
         $salt = [Convert]::FromBase64String([string]$script:Settings.PrivatePasswordSalt)
         $want = [Convert]::FromBase64String([string]$script:Settings.PrivatePasswordHash)
-    } catch { return $false }
+    } catch { Write-AppLog "Couldn't read the saved Private password: $($_.Exception.Message)"; return $false }
     if (-not $salt.Length -or -not $want.Length) { return $false }
     $got = [Convert]::FromBase64String((Get-PasswordHash $Password $salt))
     if ($got.Length -ne $want.Length) { return $false }
@@ -2713,7 +2713,7 @@ $script:Generation = 0
 function Get-ComposeStamp {
     if (Get-Machine) { return '' }   # another machine's file: read again with Refresh
     $p = [string]$script:Settings.ComposePath
-    try { $f = Get-Item -LiteralPath $p -ErrorAction Stop; return "$($f.LastWriteTimeUtc.Ticks)|$($f.Length)" } catch { return '' }
+    try { $f = Get-Item -LiteralPath $p -ErrorAction Stop; return "$($f.LastWriteTimeUtc.Ticks)|$($f.Length)" } catch { return '' }   # no compose file yet (checked on a timer, so not logged)
 }
 
 function Start-Load {
