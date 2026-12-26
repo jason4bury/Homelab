@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.09'
+$script:AppVersion  = '1.10'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -400,7 +400,7 @@ function Show-About {
     $w.FindName('AboutName').Text         = $script:AppName
     $w.FindName('AboutVersion').Text      = "Version $script:AppVersion"
     $w.FindName('AboutDescription').Text  = $script:Description
-    $w.FindName('AboutNew').Text          = "New in 1.08: choosing a folder opens Windows' own Explorer-style folder window. New in 1.07: Help explains picking your compose file the first time. New in 1.06: no built-in compose file; the first time, Homelab asks you to pick yours."
+    $w.FindName('AboutNew').Text          = "New in 1.10: Actions > Restart containers with a problem also offers ones stopped with an error or stuck restarting, and you tick which to restart. New in 1.08: choosing a folder opens Windows' own Explorer-style folder window. New in 1.07: Help explains picking your compose file the first time."
     $w.FindName('AboutData').Text         = "Settings and data: $script:DataDir"
     $w.FindName('AboutRepoText').Text     = $script:RepoUrl
     $w.FindName('AboutRepo').NavigateUri  = [Uri]$script:RepoUrl
@@ -1117,6 +1117,17 @@ function Invoke-Open($Item) {
 # ---------------------------------------------------------------------------
 function Test-CanStart($Item) { return (-not $Item.Busy -and $Item.State -notin 'running', 'paused', 'restarting') }
 function Test-CanStop($Item) { return (-not $Item.Busy -and ($Item.Running -or $Item.State -eq 'restarting')) }
+# A container that stopped with an error (StateKey 'bad': exit code not 0, 137 or 143) can be
+# restarted too. One stopped normally (code 0, or by docker stop) never is.
+function Test-StoppedWithError($Item) { return ($Item.State -eq 'exited' -and $Item.StateKey -eq 'bad') }
+function Test-CanRestart($Item) { return ((Test-CanStop $Item) -or (-not $Item.Busy -and (Test-StoppedWithError $Item))) }
+function Test-HasProblem($Item) {
+    <# What Actions > Restart containers with a problem offers: unhealthy, stuck restarting, or
+       stopped with an error. Never one that is running fine or was stopped normally. #>
+    if ($Item.Busy) { return $false }
+    if ($Item.State -eq 'running') { return ($Item.StateText -like 'Unhealthy*') }
+    return ($Item.State -eq 'restarting' -or (Test-StoppedWithError $Item))
+}
 
 # Timeout: compose up may pull a large image first, so Start and Restart get 15 minutes.
 $script:ContainerVerbs = @{
@@ -1130,7 +1141,8 @@ function Invoke-ContainerAction($Item, [string]$Verb) {
     $v = $script:ContainerVerbs[$Verb]
     if (-not $v -or $Item.Busy) { return }
     if ($Verb -eq 'Start' -and -not (Test-CanStart $Item)) { return }
-    if ($Verb -ne 'Start' -and -not (Test-CanStop $Item)) { return }
+    if ($Verb -eq 'Stop' -and -not (Test-CanStop $Item)) { return }
+    if ($Verb -eq 'Restart' -and -not (Test-CanRestart $Item)) { return }
     $Item.Busy = $v.Doing
     $script:UserActions[$Item.Service] = [DateTime]::Now   # no "stopped with an error" notice for what you did yourself
     foreach ($t in $Item.Tiles) { Update-Tile $t $Item }
@@ -1885,7 +1897,7 @@ $mainXaml = @'
                 <Button x:Name="BtnSettings" DockPanel.Dock="Right" Content="Settings" Padding="12,5" Margin="8,0,0,0" ToolTip="Machines (NAS address, SSH...), compose file, refresh, icons, Private tabs"/>
                 <Button x:Name="BtnTheme" DockPanel.Dock="Right" Padding="12,5" Margin="8,0,0,0" MinWidth="64"/>
                 <Button x:Name="BtnPortainer" DockPanel.Dock="Right" Content="Portainer" Padding="12,5" Margin="8,0,0,0" Visibility="Collapsed"/>
-                <Button x:Name="BtnActions" DockPanel.Dock="Right" Padding="12,5" Margin="8,0,0,0" ToolTip="Start or stop every container on this tab, restart unhealthy ones, check for image updates"/>
+                <Button x:Name="BtnActions" DockPanel.Dock="Right" Padding="12,5" Margin="8,0,0,0" ToolTip="Start or stop every container on this tab, restart ones that are unhealthy, stuck restarting or stopped with an error (you tick which), check for image updates"/>
                 <Button x:Name="BtnRefresh" DockPanel.Dock="Right" Content="Refresh" Padding="12,5" Margin="8,0,0,0" ToolTip="Read the compose file and the containers again (F5)"/>
                 <Grid x:Name="SearchBox" DockPanel.Dock="Right" Width="260" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBox x:Name="TxtSearch" Padding="7,4" VerticalContentAlignment="Center"/>
@@ -2444,7 +2456,7 @@ $script:HelpText = @(
     @('h', 'The header'),
     @('t', @(@('Machine button', 'Next to the title: picks the machine (see Machines). It shows once Settings has a machine besides This PC.'),
             @('Refresh', 'Read the compose file and the containers again (F5).'),
-            @('Actions', 'Start all, Stop all, Restart unhealthy and Check for image updates now (see Actions menu).'),
+            @('Actions', 'Start all, Stop all, Restart containers with a problem and Check for image updates now (see Actions menu).'),
             @('↑ 2 updates', 'Appears when newer images are found; click it to show only those (see Image updates).'),
             @('Portainer', 'Opens Portainer, when it is running on the chosen machine or PortainerUrl is set.'),
             @('Auto/Light/Dark', 'The theme button (see Themes and Portainer).'),
@@ -2477,7 +2489,7 @@ $script:HelpText = @(
             @('F1', 'Open this Help window (same as the Help button).'))),
     @('h', 'Actions menu'),
     @('b', 'Start all / Stop all on the open tab: every container shown there (the search and the updates button count) that isn''t already in that state. A locked Private tab has none. Homelab lists them and asks first, then runs them one at a time. While they run, the menu has Cancel the remaining, which stops the rest.'),
-    @('b', 'Restart unhealthy: every container whose health check says unhealthy, on any tab (not hidden Private ones, and whatever the search), after asking.'),
+    @('b', 'Restart containers with a problem: lists every container that is unhealthy (its health check says so), stuck restarting, or stopped with an error (an exit code other than 0), on any tab (not hidden Private ones, and whatever the search). Each has a tick box, all ticked to begin with: untick any you want left alone, then press Restart. Only the ticked ones are restarted, one at a time. Containers that were stopped normally (exit code 0, or stopped with Stop or docker stop) are never listed and never started.'),
     @('b', 'Check for image updates now: see below.'),
     @('h', 'Notifications'),
     @('p', 'When a container becomes unhealthy or stops with an error between two status checks, Windows shows a notification (click it to come back to Homelab). Not on the first check after starting or switching machine, not for containers you started, stopped or restarted in the last few minutes, and not for hidden Private ones. Turn it off in Settings > General.'),
@@ -3627,7 +3639,7 @@ function Send-ProblemNotice($Problems) {
 }
 
 # ---------------------------------------------------------------------------
-#  Group actions: Start all / Stop all on a tab, Restart unhealthy (one at a time)
+#  Group actions: Start all / Stop all on a tab, Restart containers with a problem (one at a time)
 # ---------------------------------------------------------------------------
 $script:ActionQueue = New-Object System.Collections.Generic.Queue[object]
 $script:ActionTotal = 0
@@ -3645,7 +3657,73 @@ function Get-TabTargets([string]$Verb) {
     return @()
 }
 
-function Get-UnhealthyItems { return @(Get-VisibleItems | Where-Object { $_.State -eq 'running' -and $_.StateText -like 'Unhealthy*' -and (Test-CanStop $_) }) }
+function Get-ProblemItems {
+    <# Unhealthy, stuck restarting or stopped with an error, on any tab (not hidden Private ones,
+       whatever the search). Ones stopped normally (exit code 0) are never in it. #>
+    return @(Get-VisibleItems | Where-Object { Test-HasProblem $_ })
+}
+
+$script:PickXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource WinBg}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI" FontSize="13">
+    <StackPanel Background="{DynamicResource WinBg}">
+        <Border Margin="14,14,14,0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="20,18">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{DynamicResource Accent}">
+                        <TextBlock Text="?" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="PickHeading" Text="Restart which containers?" FontSize="18" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="PickIntro" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource Muted}"/>
+                <ScrollViewer MaxHeight="360" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="PickList"/>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="14,12,14,14">
+            <Button x:Name="PickGo" MinWidth="84" Padding="16,5" Margin="0,0,8,0" IsDefault="True"/>
+            <Button x:Name="PickCancel" Content="Cancel" MinWidth="84" Padding="16,5" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
+'@
+
+function Select-RestartItems($Items) {
+    <# Lists the containers with a problem, each with a tick box (all ticked to begin with), and
+       returns only the ticked ones; none when Cancel, Esc or the X is pressed. #>
+    $w = New-XamlWindow $script:PickXaml
+    if ($script:Window) { $w.Resources.MergedDictionaries.Add($script:Window.Resources) }
+    if ($script:Window -and $script:Window.IsVisible) { $w.Owner = $script:Window; $w.Icon = $script:Window.Icon }
+    else { $w.WindowStartupLocation = 'CenterScreen'; $w.Topmost = $true; $w.ShowInTaskbar = $true }
+    $w.Add_SourceInitialized({ Set-DarkTitleBar $script:IsDark $this })
+    $w.Title = $script:AppName
+    $w.FindName('PickIntro').Text = "These are unhealthy, stuck restarting, or stopped with an error on $(Get-MachineName). Untick any you want left alone. They restart one at a time. Containers that were stopped normally aren't listed and are never started."
+    $go = $w.FindName('PickGo')
+    $go.SetResourceReference([Windows.FrameworkElement]::StyleProperty, 'AccentButton')
+    $list = $w.FindName('PickList')
+    $boxes = New-Object System.Collections.Generic.List[object]
+    $update = { $n = @($boxes | Where-Object { $_.IsChecked }).Count; $go.IsEnabled = ($n -gt 0); $go.Content = if ($n -eq 1) { 'Restart 1' } else { "Restart $n" } }.GetNewClosure()
+    foreach ($i in ($Items | Sort-Object Title)) {
+        $cb = New-Object Windows.Controls.CheckBox
+        $cb.Content = "$($i.Title)  -  $($i.StateText)"
+        $cb.Tag = $i
+        $cb.IsChecked = $true
+        $cb.Margin = New-Object Windows.Thickness 0, 3, 0, 3
+        $cb.Add_Checked({ & $update }.GetNewClosure())
+        $cb.Add_Unchecked({ & $update }.GetNewClosure())
+        [void]$list.Children.Add($cb); $boxes.Add($cb)
+    }
+    & $update
+    $go.Add_Click({ $win = [Windows.Window]::GetWindow($this); $win.Tag = 'go'; $win.Close() })
+    $w.Add_ContentRendered({ [void]$this.Activate(); [void]$this.FindName('PickCancel').Focus() })
+    [void]$w.ShowDialog()
+    if ($w.Tag -ne 'go') { return @() }
+    return @($boxes | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
+}
 
 $script:MessageXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -3730,15 +3808,22 @@ function Confirm-GroupAction([string]$Question, $Items, [string]$YesText = 'Yes'
 
 function Invoke-GroupAction([string]$Verb) {
     $tabName = [string]$script:Ui.Tabs.SelectedItem.Tag
-    $items = switch ($Verb) { 'Restart' { @(Get-UnhealthyItems) } default { @(Get-TabTargets $Verb) } }
+    $items = switch ($Verb) { 'Restart' { @(Get-ProblemItems) } default { @(Get-TabTargets $Verb) } }
     if (-not $items.Count) { Set-Status 'Nothing to do.'; return }
-    $n = $items.Count; $s = if ($n -eq 1) { '' } else { 's' }
-    $onTab = "on $tabName" + $(if ($script:UpdatesOnly) { ' with an update' } else { '' }) + $(if ($script:Ui.TxtSearch.Text.Trim()) { ' matching the search' } else { '' })
-    $q = if ($Verb -eq 'Restart') { "Restart $n unhealthy container$($s)?" } else { "$Verb $n container$s $($onTab)?" }
-    $yes = switch ($Verb) { 'Restart' { 'Restart them' } 'Stop' { 'Stop them' } default { 'Start them' } }
-    if ($n -eq 1) { $yes = $yes -replace 'them$', 'it' }
-    if (-not (Confirm-GroupAction $q $items $yes)) { return }
-    Write-AppLog "$Verb all: $n on $(Get-MachineName) ($tabName)"
+    if ($Verb -eq 'Restart') {
+        # The list first, with tick boxes: only the ticked ones are restarted.
+        $items = @(Select-RestartItems $items)
+        if (-not $items.Count) { return }
+        $n = $items.Count
+        Write-AppLog "Restart with a problem: $n on $(Get-MachineName) ($(@($items | ForEach-Object { $_.Service }) -join ', '))"
+    } else {
+        $n = $items.Count; $s = if ($n -eq 1) { '' } else { 's' }
+        $onTab = "on $tabName" + $(if ($script:UpdatesOnly) { ' with an update' } else { '' }) + $(if ($script:Ui.TxtSearch.Text.Trim()) { ' matching the search' } else { '' })
+        $yes = if ($Verb -eq 'Stop') { 'Stop them' } else { 'Start them' }
+        if ($n -eq 1) { $yes = $yes -replace 'them$', 'it' }
+        if (-not (Confirm-GroupAction "$Verb $n container$s $($onTab)?" $items $yes)) { return }
+        Write-AppLog "$Verb all: $n on $(Get-MachineName) ($tabName)"
+    }
     foreach ($i in ($items | Sort-Object Title)) { $script:ActionQueue.Enqueue(@{ Item = $i; Verb = $Verb; Gen = $script:Generation }) }
     $script:ActionTotal = $script:ActionQueue.Count
     Update-ActionQueue
@@ -3756,7 +3841,9 @@ function Update-ActionQueue {
     while ($script:ActionQueue.Count) {
         $a = $script:ActionQueue.Dequeue()
         if ($a.Gen -ne $script:Generation) { continue }
-        $ok = if ($a.Verb -eq 'Start') { Test-CanStart $a.Item } else { Test-CanStop $a.Item }
+        # A restart only goes ahead while the container still has a problem, so one stopped
+        # normally in the meantime is never started.
+        $ok = switch ($a.Verb) { 'Start' { Test-CanStart $a.Item } 'Restart' { Test-HasProblem $a.Item } default { Test-CanStop $a.Item } }
         if (-not $ok) { continue }   # already in that state (or changed meanwhile)
         $done = $script:ActionTotal - $script:ActionQueue.Count
         Set-Status "$($a.Verb) all: $done of $($script:ActionTotal)" -Sticky
@@ -3776,10 +3863,11 @@ function Show-ActionsMenu {
         [void]$menu.Items.Add($mi)
     }
     $busy = $script:ActionQueue.Count -gt 0
-    $nStart = @(Get-TabTargets 'Start').Count; $nStop = @(Get-TabTargets 'Stop').Count; $nBad = @(Get-UnhealthyItems).Count
+    $nStart = @(Get-TabTargets 'Start').Count; $nStop = @(Get-TabTargets 'Stop').Count; $nBad = @(Get-ProblemItems).Count
     & $add "Start all on $tabName ($nStart)" { Invoke-GroupAction 'Start' } ($nStart -gt 0 -and -not $busy)
     & $add "Stop all on $tabName ($nStop)" { Invoke-GroupAction 'Stop' } ($nStop -gt 0 -and -not $busy)
-    & $add "Restart unhealthy ($nBad)" { Invoke-GroupAction 'Restart' } ($nBad -gt 0 -and -not $busy)
+    & $add "Restart containers with a problem ($nBad)..." { Invoke-GroupAction 'Restart' } ($nBad -gt 0 -and -not $busy)
+    $menu.Items[$menu.Items.Count - 1].ToolTip = 'Unhealthy, stuck restarting, or stopped with an error. You pick which from a list. Containers stopped normally are never started.'
     if ($busy) { & $add "Cancel the remaining $($script:ActionQueue.Count)" { $script:ActionQueue.Clear(); $script:ActionTotal = 0; Set-Status 'Cancelled the rest.'; Write-AppLog 'Group action cancelled' } }
     [void]$menu.Items.Add((New-Object Windows.Controls.Separator))
     & $add $(if ($script:UpdateChecking) { 'Checking for image updates...' } else { 'Check for image updates now' }) { Start-UpdateCheck -Manual } (-not $script:UpdateChecking -and $script:Items.Count -gt 0)

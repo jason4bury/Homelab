@@ -6,7 +6,7 @@
 
 Every container in your compose file as a tile, grouped by label, one click from its web page.
 
-![Version](https://img.shields.io/badge/version-v1.09-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Homelab)
+![Version](https://img.shields.io/badge/version-v1.10-blue) ![Platform](https://img.shields.io/badge/platform-Windows-0078D6) ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE) ![Licence](https://img.shields.io/badge/licence-MIT-green) ![Last commit](https://img.shields.io/github/last-commit/jason4bury/Homelab)
 
 ## ✨ Features
 
@@ -25,7 +25,7 @@ Homelab is a PowerShell/WPF tool that shows every container in your Docker Compo
 - **Search** across names, groups, images and descriptions. Ctrl+F to search, Enter opens the first running match on the open tab, Esc clears it.
 - **Keeps up with the compose file**: save it and the tiles update by themselves, with a box showing while it's read. F5 reloads it.
 - **Your own icons first**: from Homelab's **Icons** folder (beside `Builds\` and `Source\`), matched to each service by name, the same for every machine. Anything missing there is looked for in Homepage's icon folder (`homepage\icons` next to the compose file, can be turned off), then comes from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons), cached on your PC (it also reuses any icons Docker Container Manager has already downloaded). Containers with no icon anywhere get coloured initials. See [Icons](#icons).
-- **Actions menu**: **Start all** or **Stop all** on the open tab, and **Restart unhealthy**, each after a confirmation that lists the containers. They run one at a time; a locked Private tab is never touched.
+- **Actions menu**: **Start all** or **Stop all** on the open tab, each after a confirmation that lists the containers, and **Restart containers with a problem**: ones that are unhealthy, stuck restarting or stopped with an error are listed with tick boxes, and only the ticked ones are restarted (never one that was stopped normally). They run one at a time; a locked Private tab is never touched.
 - **Notifications**: a Windows notification when a container becomes unhealthy or stops with an error on its own (not on the first check, and not for ones you stopped yourself). Can be turned off.
 - **Update badges**: every 6 hours (or from **Actions > Check for image updates now**) Homelab asks each image's registry (Docker Hub, ghcr.io, lscr.io and others) whether its tag has moved on, and marks those tiles with a small blue arrow. A **↑ 2 updates** button then appears in the header (hover over it for their names); click it to show only those containers, and again to show everything. It never pulls or recreates anything. Works for the NAS too.
 - **Keyboard**: Tab moves between buttons, tiles and Running rows (with an accent outline), Enter opens the focused tile, and the menu key shows its right-click menu.
@@ -52,7 +52,7 @@ Homelab is a PowerShell/WPF tool that shows every container in your Docker Compo
 
 ## 📦 Installation
 
-1. Download `Homelab-v1.09.zip` from the [latest release](../../releases/latest).
+1. Download `Homelab-v1.10.zip` from the [latest release](../../releases/latest).
 2. Right-click the zip, choose **Properties**, tick **Unblock** and click OK, *before* extracting it. (Or, after extracting, run `Get-ChildItem -Recurse 'Homelab v1.06' | Unblock-File` in PowerShell.) Files from the internet carry Windows' Mark of the Web, which makes Windows warn about or block scripts.
 3. Extract it anywhere. You get a `Homelab v1.06` folder.
 4. Double-click **Homelab.cmd** in that folder. It makes a **Homelab** shortcut in the folder and in the Start menu, then starts Homelab.

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10] - 2026-12-26
+
+### Changed
+- **Actions > Restart unhealthy** is now **Restart containers with a problem**. As well as unhealthy containers (which needs a health check), it offers ones that stopped with an error (an exit code other than 0) or are stuck restarting. It shows the list first with a tick box for each; only the ones you leave ticked are restarted. Containers that were stopped normally are never listed and never started.
+
 ## [1.09] - 2026-12-26
 
 ### Fixed
