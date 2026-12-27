@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.11'
+$script:AppVersion  = '1.12'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -2450,6 +2450,7 @@ function Update-RunningList {
 #  Help window (the Help button and F1)
 # ---------------------------------------------------------------------------
 $script:HelpText = @(
+    @('page', 'Getting started'),
     @('h', 'What Homelab does'),
     @('p', 'Homelab reads your docker compose file and shows every container as a tile, grouped by its home.group label, with its state (running, stopped, not created...) read from Docker every 15 seconds (change it in Settings > General). One click opens its web page. It works on this PC, and on other machines (a NAS) over SSH.'),
     @('p', 'The first time, a welcome banner asks for your docker-compose.yml: click Pick your compose file... at the bottom of the window, or use Settings > This PC. It''s remembered after that, and clicking the file name at the bottom picks another.'),
@@ -2463,6 +2464,7 @@ $script:HelpText = @(
             @('Settings', 'Machines, this PC''s compose file and the General settings (see Settings).'),
             @('Help', 'This window (F1).'),
             @('About', 'The version, what Homelab does, the copyright and licence, the GitHub link and where settings live.'))),
+    @('page', 'Tiles'),
     @('h', 'Tiles and the Open / Start button'),
     @('p', 'A running container''s button says Open. A container that isn''t running (stopped, exited or not created) shows a green-outlined Start button instead; clicking it starts that container (docker compose up -d --no-deps <service>). Double-clicking a tile opens it, but never starts it. A web page only opens while its container is running; otherwise the status line says to start it first.'),
     @('p', 'What Open does, in order:'),
@@ -2478,6 +2480,7 @@ $script:HelpText = @(
     @('b', 'Copy address (or the container name when it has no web page).'),
     @('h', 'Running tab'),
     @('p', 'Every running container as a list: icon, name, group, status, address and Open. It updates on every status check, follows the search box, and has the same right-click menu. Double-click a row to open it.'),
+    @('page', 'Search and actions'),
     @('h', 'Search and keys'),
     @('t', @(@('Ctrl+F', 'Go to the search box. Words match name, service, container, group, image and description.'),
             @('Esc', 'Clear the search (in the search box), or leave a locked tab without unlocking it.'),
@@ -2495,6 +2498,7 @@ $script:HelpText = @(
     @('p', 'When a container becomes unhealthy or stops with an error between two status checks, Windows shows a notification (click it to come back to Homelab). Not on the first check after starting or switching machine, not for containers you started, stopped or restarted in the last few minutes, and not for hidden Private ones. Turn it off in Settings > General.'),
     @('h', 'Image updates'),
     @('p', 'Every 6 hours (and from Actions > Check for image updates now) Homelab compares the image each container uses (its tag, such as latest) with the registry: Docker Hub, ghcr.io, lscr.io and others that allow anonymous reads. A container with a newer image gets a small blue arrow on its icon, and a blue button such as "↑ 2 updates" appears in the header (hover over it for their names). Click it to show only those containers, and again to show them all; the search still works on top. It only reads; it never pulls or recreates anything. On a NAS the image list comes over SSH. Turn it off in Settings > General.'),
+    @('page', 'Machines'),
     @('h', 'Machines'),
     @('p', 'The button next to the title picks the machine: This PC runs docker.exe here; any other machine is reached with Windows'' own ssh.exe (key login, no password prompts) and docker runs there. Web addresses use that machine''s address, and command windows and logs open over ssh -t. Icons come from the same Icons folder for every machine. The list starts as a copy of Docker Container Manager''s machines. Change it in Settings > Machines (Test connection checks SSH and Docker); each machine has:'),
     @('t', @(@('Name', 'Shown on the machine button, for example NAS.'),
@@ -2505,6 +2509,7 @@ $script:HelpText = @(
             @('Project', 'The compose project name the stack runs under (blank: the folder name; Synology uses the project''s name).'),
             @('Web address', 'The host web pages use (blank: the Address). Use a host name such as nas, not an IP address: some apps (Radarr, Prowlarr) only answer to names on their allowed-hosts list, so Settings won''t save an IP here, or a blank one when the Address is an IP.'),
             @('Path map', 'Its folders as Windows shares, for Config folder, e.g. /volume1/docker = \\nas\docker.'))),
+    @('page', 'Icons and labels'),
     @('h', 'Icons'),
     @('p', 'Put your own icons in the Icons folder (Settings > General; by default the Icons folder beside Homelab''s Builds and Source folders), named after the service or container, for example jellyfin.png. Case, spaces, - and _ don''t matter. The same folder is used for every machine. Icons aren''t shipped with Homelab, because the logos belong to their projects.'),
     @('p', 'A tile''s icon is looked for in this order:'),
@@ -2521,6 +2526,7 @@ $script:HelpText = @(
             @('home.url', 'The address to open, or none for no web page.'),
             @('home.open', 'What Open does: a web address, a service name, shell, log or none.'),
             @('home.hide', 'true leaves it out of Homelab altogether.'))),
+    @('page', 'More'),
     @('h', 'Private tab lock'),
     @('p', 'Groups listed in PrivateGroups (default Private) are hidden from All, Running, search and the counts, and their tab asks for a password. The first time, you choose one (typed twice). Cancel (or Esc) goes back to the tab you were on without setting or checking a password, and the tab stays locked. Only a salted PBKDF2 hash is kept in settings.json. Unlocking lasts until Homelab closes, or until you press Lock on the tab. This hides the containers in Homelab; it isn''t encryption, and they still show in Docker and the compose file.'),
     @('h', 'Themes and Portainer'),
@@ -2535,40 +2541,55 @@ $script:HelpText = @(
     @('p', "Homelab itself: $PSCommandPath, run by Windows PowerShell (there's no exe). In a release folder, Homelab.cmd makes the Homelab shortcut next to it and in the Start menu, and the shortcut starts Homelab without a console window. Pin Homelab from the Start menu or its taskbar button.")
 )
 
-function New-HelpPage {
+function New-HelpPage([string]$Page) {
+    <# One page of Help: a big title, headings in the accent colour, bullets and the key tables. #>
     $sp = New-Object Windows.Controls.StackPanel
-    $sp.Margin = '24,8,24,24'; $sp.MaxWidth = 860; $sp.HorizontalAlignment = 'Left'
+    $sp.Margin = '0,0,14,0'; $sp.MaxWidth = 880; $sp.HorizontalAlignment = 'Left'
+    $title = New-Object Windows.Controls.TextBlock
+    $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+    [void]$sp.Children.Add($title)
+    $on = $false
     foreach ($e in $script:HelpText) {
+        if ($e[0] -eq 'page') { $on = ($e[1] -eq $Page); continue }
+        if (-not $on) { continue }
         switch ($e[0]) {
             'h' {
                 $tb = New-Object Windows.Controls.TextBlock
-                $tb.Text = $e[1]; $tb.FontSize = 16; $tb.FontWeight = 'SemiBold'; $tb.Margin = '0,18,0,4'
+                $tb.Text = $e[1]; $tb.FontSize = 16; $tb.FontWeight = 'SemiBold'; $tb.Margin = '0,16,0,6'
+                Set-Res $tb ([Windows.Controls.TextBlock]::ForegroundProperty) 'Accent'
                 [void]$sp.Children.Add($tb)
             }
             'p' {
                 $tb = New-Object Windows.Controls.TextBlock
-                $tb.Text = $e[1]; $tb.TextWrapping = 'Wrap'; $tb.Margin = '0,3,0,3'; $tb.LineHeight = 20
+                $tb.Text = $e[1]; $tb.TextWrapping = 'Wrap'; $tb.Margin = '0,0,0,6'; $tb.LineHeight = 22
                 [void]$sp.Children.Add($tb)
             }
             'b' {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = [string][char]0x2022; $m.Width = 26; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                Set-Res $m ([Windows.Controls.TextBlock]::ForegroundProperty) 'Accent'
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
                 $tb = New-Object Windows.Controls.TextBlock
-                $tb.Text = [string][char]0x2022 + '  ' + $e[1]; $tb.TextWrapping = 'Wrap'; $tb.Margin = '12,2,0,2'; $tb.LineHeight = 20
-                [void]$sp.Children.Add($tb)
+                $tb.Text = $e[1]; $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$sp.Children.Add($row)
             }
             't' {
                 $grid = New-Object Windows.Controls.Grid
-                $grid.Margin = '12,4,0,6'
-                $c1 = New-Object Windows.Controls.ColumnDefinition; $c1.Width = New-Object Windows.GridLength(170)
+                $grid.Margin = '6,4,0,8'
+                $c1 = New-Object Windows.Controls.ColumnDefinition; $c1.Width = New-Object Windows.GridLength(190)
                 $c2 = New-Object Windows.Controls.ColumnDefinition; $c2.Width = New-Object Windows.GridLength(1, 'Star')
                 $grid.ColumnDefinitions.Add($c1); $grid.ColumnDefinitions.Add($c2)
                 $r = 0
                 foreach ($pair in $e[1]) {
                     $grid.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition))
                     $k = New-Object Windows.Controls.TextBlock
-                    $k.Text = $pair[0]; $k.FontFamily = 'Consolas'; $k.Margin = '0,3,12,3'
+                    $k.Text = $pair[0]; $k.FontFamily = 'Consolas'; $k.Margin = '0,3,12,3'; $k.TextWrapping = 'Wrap'
                     Set-Res $k ([Windows.Controls.TextBlock]::ForegroundProperty) 'Link'
                     $v = New-Object Windows.Controls.TextBlock
-                    $v.Text = $pair[1]; $v.TextWrapping = 'Wrap'; $v.Margin = '0,3,0,3'
+                    $v.Text = $pair[1]; $v.TextWrapping = 'Wrap'; $v.Margin = '0,3,0,3'; $v.LineHeight = 22
                     [Windows.Controls.Grid]::SetRow($k, $r); [Windows.Controls.Grid]::SetRow($v, $r)
                     [Windows.Controls.Grid]::SetColumn($v, 1)
                     [void]$grid.Children.Add($k); [void]$grid.Children.Add($v)
@@ -2584,33 +2605,58 @@ function New-HelpPage {
 $script:HelpXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="900" Height="700" MinWidth="480" MinHeight="320" ShowInTaskbar="False" ResizeMode="CanResize"
+        Width="1100" Height="880" MinWidth="560" MinHeight="380" ShowInTaskbar="False" ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource WinBg}" Foreground="{DynamicResource Text}"
-        FontFamily="Segoe UI" FontSize="13">
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Bottom" Margin="14,8,14,14">
-            <Button x:Name="HelpClose" DockPanel.Dock="Right" Content="Close" Padding="16,5" MinWidth="84" IsCancel="True"/>
-            <TextBlock/>
-        </DockPanel>
-        <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+        FontFamily="Segoe UI" FontSize="14.5">
+    <DockPanel Margin="22,18,22,16">
+        <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
+        <Button x:Name="HelpClose" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Close" Padding="16,5" MinWidth="84" Margin="0,14,0,0" IsCancel="True" Style="{DynamicResource AccentButton}"/>
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+            <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"/>
+        </Border>
     </DockPanel>
 </Window>
 '@
 
-function Show-Help {
-    <# Help in its own window beside the main one; a second click (or F1) brings the open one to the front. #>
-    if ($script:HelpWindow) { $script:HelpWindow.Activate() | Out-Null; return }
+function Show-HelpPage([string]$Page) {
+    $w = $script:HelpWindow
+    if (-not $w) { return }
+    foreach ($b in $w.FindName('HelpTabs').Children) {
+        if ([string]$b.Content -eq $Page) { $b.Style = $w.FindResource('AccentButton') } else { $b.Style = $w.FindResource([Windows.Controls.Button]) }
+    }
+    $w.FindName('HelpScroll').Content = New-HelpPage $Page
+    $w.FindName('HelpScroll').ScrollToTop()
+}
+
+function Show-Help([string]$Topic) {
+    <# Help in its own window beside the main one, a page per topic with buttons along the top (like
+       Download Queue Board's); a second click (or F1) brings the open one to the front. -Topic opens a page, such as More. #>
+    $pages = @($script:HelpText | Where-Object { $_[0] -eq 'page' } | ForEach-Object { $_[1] })
+    if ($script:HelpWindow) {
+        $script:HelpWindow.Activate() | Out-Null
+        if ($Topic -and $pages -contains $Topic) { Show-HelpPage $Topic }
+        return
+    }
     $w = New-XamlWindow $script:HelpXaml
     $w.Owner = $script:Window
     $w.Icon = $script:Window.Icon
     $w.Title = "$script:AppName Help"
+    $wa = [Windows.SystemParameters]::WorkArea
+    $w.Width = [math]::Min(1100, $wa.Width * 0.95); $w.Height = [math]::Min(880, $wa.Height * 0.95)
     # The main window's colours and styles (buttons, scroll bars), so the theme matches.
     $w.Resources.MergedDictionaries.Add($script:Window.Resources)
-    $w.FindName('HelpScroll').Content = New-HelpPage
+    $tabs = $w.FindName('HelpTabs')
+    foreach ($p in $pages) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Padding = '14,5'
+        $b.Add_Click({ Show-HelpPage ([string]$this.Content) })
+        [void]$tabs.Children.Add($b)
+    }
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     $w.Add_SourceInitialized({ Set-DarkTitleBar $script:IsDark $script:HelpWindow })
     $w.Add_Closed({ $script:HelpWindow = $null })
     $script:HelpWindow = $w
+    Show-HelpPage $(if ($Topic -and $pages -contains $Topic) { $Topic } else { $pages[0] })
     $w.Show()
 }
 

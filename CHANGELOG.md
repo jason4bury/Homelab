@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12] - 2026-12-27
+
+### Changed
+- **Help** has a new look, like Download Queue Board's: buttons along the top for each topic (Getting started, Tiles, Search and actions, Machines, Icons and labels and More), a big title for the page, headings in the app's colour, and lists with bullets so it's easier to follow. The tables of buttons and keys are kept. The wording is the same, just grouped into pages; Help still opens beside the main window.
+
 ## [1.11] - 2026-12-26
 
 ### Changed
