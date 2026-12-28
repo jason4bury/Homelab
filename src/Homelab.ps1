@@ -28,7 +28,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Homelab v<version>".
 $script:AppName     = 'Homelab'
-$script:AppVersion  = '1.12'
+$script:AppVersion  = '1.13'
 # The taskbar identity, shared with the Homelab shortcut, so the taskbar shows Homelab's icon
 # (not PowerShell's) and a pinned Homelab starts Homelab.
 $script:AppId       = 'jason4bury.Homelab'
@@ -400,7 +400,7 @@ function Show-About {
     $w.FindName('AboutName').Text         = $script:AppName
     $w.FindName('AboutVersion').Text      = "Version $script:AppVersion"
     $w.FindName('AboutDescription').Text  = $script:Description
-    $w.FindName('AboutNew').Text          = "New in 1.10: Actions > Restart containers with a problem also offers ones stopped with an error or stuck restarting, and you tick which to restart. New in 1.08: choosing a folder opens Windows' own Explorer-style folder window. New in 1.07: Help explains picking your compose file the first time."
+    $w.FindName('AboutNew').Text          = "New in 1.13: About says what's new again. New in 1.12: Help in pages, with a button for each topic along the top. New in 1.11: easier-to-see scrollbars in the light look. New in 1.10: Actions > Restart containers with a problem also offers ones stopped with an error or stuck restarting, and you tick which to restart."
     $w.FindName('AboutData').Text         = "Settings and data: $script:DataDir"
     $w.FindName('AboutRepoText').Text     = $script:RepoUrl
     $w.FindName('AboutRepo').NavigateUri  = [Uri]$script:RepoUrl

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.13] - 2026-12-28
+
+### Fixed
+- About says what's new again (it still showed the news from an older version).
+
 ## [1.12] - 2026-12-27
 
 ### Changed
